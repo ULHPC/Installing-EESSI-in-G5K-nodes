@@ -7,7 +7,7 @@ declare DEBIAN_EESSI_PACKAGE="${2:-/tmp/cvmfs-config-eessi_latest_all.deb}"
 declare ENVIRONMENT_PATH="${3:-${HOME}/environments}"
 
 main() {
-  source install-eessi-in-g5 "${DEBIAN_CVMFS_PACKAGE}" "${DEBIAN_EESSI_PACKAGE}"
+  source install-eessi-in-g5k "${DEBIAN_CVMFS_PACKAGE}" "${DEBIAN_EESSI_PACKAGE}"
 
   declare -a eessi_releases
 
@@ -30,13 +30,12 @@ get_eessi_releases() {
 setup_release_eessi_extend() {
   local eessi_release="${1}"
 
-  local install_path="${ENVIRONMENT_PATH}/eessi-${EESSI_VERSION}"
-
   module load EESSI/${eessi_release}
   module load EESSI-extend
 
   export EB_PYTHON="$(which python)"
 
+  local install_path="${ENVIRONMENT_PATH}/eessi-${EESSI_VERSION}"
   python -m venv --system-site-packages "${install_path}"
   source "${install_path}/bin/activate"
   pip install GitPython keyring python-graph-dot pyyaml pip-system-certs keyrings.alt ruamel.yaml
@@ -49,9 +48,11 @@ setup_release_eessi_extend() {
 setup_eessi_extend() {
   local -n _eessi_releases="${1}"
 
+  module use /cvmfs/software.eessi.io/init/modules
   for release in "${_eessi_releases[@]}"; do
     setup_release_eessi_extend "${release}"
   done
+  module unuse /cvmfs/software.eessi.io/init/modules
 }
 
 main
