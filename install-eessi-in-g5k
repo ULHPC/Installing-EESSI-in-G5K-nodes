@@ -2,54 +2,69 @@
 
 set -euo pipefail
 
+declare DEBIAN_CVMFS_PACKAGE=${1:-/tmp/cvmfs-release-latest_all.deb}
+declare DEBIAN_EESSI_PACKAGE=${2:-/tmp/cvmfs-config-eessi_latest_all.deb}
+
 declare DEBIAN_FRONTEND=noninteractive
 
 main() {
   sudo-g5k
+  setup_cvmfs_sources
   install_cvmfs
   install_eessi
 }
 
-install_cvmfs() {
-  # Install CMFS keys
-  if [ ! -f /tmp/cvmfs-release-latest_all.deb ]; then
-    wget --output-document=/tmp/cvmfs-release-latest_all.deb https://ecsft.cern.ch/dist/cvmfs/cvmfs-release/cvmfs-release-latest_all.deb
+cleanup_sources_package() {
+  if [ -f "${1}" ]; then
+    rm "${1}"
   fi
-  dpkg-deb --raw-extract /tmp/cvmfs-release-latest_all.deb /tmp/cvmfs-release
-  sudo cp /tmp/cvmfs-release/etc/apt/trusted.gpg.d/cernvm.gpg /etc/apt/trusted.gpg.d/cernvm.gpg
-
-  # Add CVMFS sources
-  sudo cp /tmp/cvmfs-release/usr/share/cvmfs-release/cernvm.list.$(lsb_release --codename | awk '{print $2}') /etc/apt/sources.list.d/cernvm.list
-
-  # Install CVMFS
-  sudo apt --assume-yes update
-  sudo apt --assume-yes install cvmfs
-
-  cleaup_cvmfs_installation_files
 }
 
-cleaup_cvmfs_installation_files() {
-  rm /tmp/cvmfs-release-latest_all.deb
-  rm -r /tmp/cvmfs-release
+cleanup_sources() {
+  if [ -d "${1}" ]; then
+    rm -r "${1}"
+  fi
+}
+
+install_cvmfs_sources() {
+  local cvmfs_key="/etc/apt/trusted.gpg.d/cernvm.gpg"
+
+  # Install CMFS keys
+  if [ ! -f ${DEBIAN_PACKAGE} ]; then
+    wget --output-document="${DEBIAN_PACKAGE}" https://ecsft.cern.ch/dist/cvmfs/cvmfs-release/cvmfs-release-latest_all.deb
+    trap 'cleanup_sources_package "${DEBIAN_CVMFS_PACKAGE}"' EXIT
+  fi
+  dpkg-deb --raw-extract "{DEBIAN_PACKAGE}" /tmp/cvmfs-release
+  trap 'cleanup_sources /tmp/cvmfs-release' EXIT
+  sudo cp "/tmp/cvmfs-release${cvmfs_key}" "${cvmfs_key}"
+
+  # Add CVMFS sources
+  local codename="$(lsb_release --codename | awk 'BEGIN {FS=":"} {gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2); print $2}')"
+  printf '%s' \
+    "Types: deb" \
+    "URIs: https://cvmrepo.web.cern.ch/cvmrepo/apt" \
+    "Suites: ${codename}-prod" \
+    "Components: main" \
+    "Signed-By: ${cvmfs_key}" > /etc/apt/sources.list.d/cernvm.list
+}
+
+install_cvmfs() {
+  sudo apt --assume-yes update
+  sudo apt --assume-yes install cvmfs
 }
 
 install_eessi() {
   # Install EESSI package
-  if [ ! -f /tmp/cvmfs-config-eessi_latest_all.deb ]; then
-    wget --output-document=/tmp/cvmfs-config-eessi_latest_all.deb https://github.com/EESSI/filesystem-layer/releases/download/latest/cvmfs-config-eessi_latest_all.deb
+  if [ ! -f "${DEBIAN_EESSI_PACKAGE}" ]; then
+    wget --output-document="${DEBIAN_EESSI_PACKAGE}" https://github.com/EESSI/filesystem-layer/releases/download/latest/cvmfs-config-eessi_latest_all.deb
+    trap 'cleanup_sources_package "${DEBIAN_EESSI_PACKAGE}"' EXIT
   fi
-  sudo dpkg -i /tmp/cvmfs-config-eessi_latest_all.deb
+  sudo dpkg -i "${DEBIAN_EESSI_PACKAGE}"
   # create client configuration file for CernVM-FS (no squid proxy, 10GB local CernVM-FS client cache)
   sudo bash -c "echo 'CVMFS_CLIENT_PROFILE="single"' > /etc/cvmfs/default.local"
   sudo bash -c "echo 'CVMFS_QUOTA_LIMIT=10000' >> /etc/cvmfs/default.local"
   # make sure that EESSI CernVM-FS repository is accessible
   sudo cvmfs_config setup
-
-  cleanup_eessi_installation_files
-}
-
-cleanup_eessi_installation_files() {
-  rm /tmp/cvmfs-config-eessi_latest_all.deb
 }
 
 main
