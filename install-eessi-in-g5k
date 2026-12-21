@@ -9,7 +9,7 @@ declare DEBIAN_FRONTEND=noninteractive
 
 main() {
   sudo-g5k
-  setup_cvmfs_sources
+  install_cvmfs_sources
   install_cvmfs
   install_eessi
 }
