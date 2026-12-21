@@ -1,0 +1,57 @@
+#!/bin/bash
+
+set -euo pipefail
+
+declare DEBIAN_CVMFS_PACKAGE="${1:-/tmp/cvmfs-release-latest_all.deb}"
+declare DEBIAN_EESSI_PACKAGE="${2:-/tmp/cvmfs-config-eessi_latest_all.deb}"
+declare ENVIRONMENT_PATH="${3:-${HOME}/environments}"
+
+main() {
+  source install-eessi-in-g5 "${DEBIAN_CVMFS_PACKAGE}" "${DEBIAN_EESSI_PACKAGE}"
+
+  declare -a eessi_releases
+
+  get_eessi_releases eessi_releases
+  setup_eessi_extend eessi_releases
+}
+
+_print_eessi_releases() {
+  find /cvmfs/software.eessi.io/init/modules/EESSI -mindepth 1 -maxdepth 1 -type l \
+    | sed -E 's/\.lua$//g' \
+    | xargs -I % basename %
+}
+
+get_eessi_releases() {
+  local -n _eessi_releases="${1}"
+
+  _eessi_releases=( $(_print_eessi_releases) )
+}
+
+setup_release_eessi_extend() {
+  local eessi_release="${1}"
+
+  local install_path="${ENVIRONMENT_PATH}/eessi-${EESSI_VERSION}"
+
+  module load EESSI/${eessi_release}
+  module load EESSI-extend
+
+  export EB_PYTHON="$(which python)"
+
+  python -m venv --system-site-packages "${install_path}"
+  source "${install_path}/bin/activate"
+  pip install GitPython keyring python-graph-dot pyyaml pip-system-certs keyrings.alt ruamel.yaml
+
+  deactivate
+  unset EB_PYTHON
+  module purge
+}
+
+setup_eessi_extend() {
+  local -n _eessi_releases="${1}"
+
+  for release in "${_eessi_releases[@]}"; do
+    setup_release_eessi_extend "${release}"
+  done
+}
+
+main
