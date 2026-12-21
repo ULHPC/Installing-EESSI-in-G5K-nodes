@@ -30,8 +30,8 @@ install_cvmfs_sources() {
   local cvmfs_key="/etc/apt/trusted.gpg.d/cernvm.gpg"
 
   # Install CMFS keys
-  if [ ! -f ${DEBIAN_PACKAGE} ]; then
-    wget --output-document="${DEBIAN_PACKAGE}" https://ecsft.cern.ch/dist/cvmfs/cvmfs-release/cvmfs-release-latest_all.deb
+  if [ ! -f ${DEBIAN_CVMFS_PACKAGE} ]; then
+    wget --output-document="${DEBIAN_CVMFS_PACKAGE}" https://ecsft.cern.ch/dist/cvmfs/cvmfs-release/cvmfs-release-latest_all.deb
     trap 'cleanup_sources_package "${DEBIAN_CVMFS_PACKAGE}"' EXIT
   fi
   dpkg-deb --raw-extract "{DEBIAN_CVMFS_PACKAGE}" /tmp/cvmfs-release
