@@ -12,6 +12,7 @@ main() {
   install_cvmfs_sources
   install_cvmfs
   install_eessi
+  activate_eessi
 }
 
 cleanup_sources_package() {
@@ -83,6 +84,10 @@ install_eessi() {
   sudo bash -c "echo 'CVMFS_QUOTA_LIMIT=10000' >> /etc/cvmfs/default.local"
   # make sure that EESSI CernVM-FS repository is accessible
   sudo cvmfs_config setup
+}
+
+activate_eessi() {
+  ls -lahF /cvmfs/software.eessi.io > /dev/null
 }
 
 main
