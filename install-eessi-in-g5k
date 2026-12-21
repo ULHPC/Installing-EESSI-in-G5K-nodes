@@ -1,11 +1,11 @@
-#!/usr/bin/bash
+#!/bin/bash
 
 set -euo pipefail
 
 declare DEBIAN_CVMFS_PACKAGE=${1:-/tmp/cvmfs-release-latest_all.deb}
 declare DEBIAN_EESSI_PACKAGE=${2:-/tmp/cvmfs-config-eessi_latest_all.deb}
 
-declare DEBIAN_FRONTEND=noninteractive
+export DEBIAN_FRONTEND=noninteractive
 
 main() {
   sudo-g5k
@@ -26,26 +26,44 @@ cleanup_sources() {
   fi
 }
 
+add_cleanup_fnc() {
+  declare -ga exit_fcns
+
+  exit_fcns+=("${1}")
+
+  trap cleanup EXIT
+}
+
+cleanup() {
+  for f in "${exit_fcns[@]}"; do
+    echo "${f}"
+    eval "${f}"
+  done
+}
+
 install_cvmfs_sources() {
   local cvmfs_key="/etc/apt/trusted.gpg.d/cernvm.gpg"
 
-  # Install CMFS keys
+  # Install CMVFS keys
   if [ ! -f ${DEBIAN_CVMFS_PACKAGE} ]; then
     wget --output-document="${DEBIAN_CVMFS_PACKAGE}" https://ecsft.cern.ch/dist/cvmfs/cvmfs-release/cvmfs-release-latest_all.deb
-    trap 'cleanup_sources_package "${DEBIAN_CVMFS_PACKAGE}"' EXIT
+    add_cleanup_fnc "cleanup_sources_package '${DEBIAN_CVMFS_PACKAGE}'"
   fi
-  dpkg-deb --raw-extract "{DEBIAN_CVMFS_PACKAGE}" /tmp/cvmfs-release
-  trap 'cleanup_sources /tmp/cvmfs-release' EXIT
+
+  dpkg-deb --raw-extract "${DEBIAN_CVMFS_PACKAGE}" /tmp/cvmfs-release
+  add_cleanup_fnc "cleanup_sources /tmp/cvmfs-release"
   sudo cp "/tmp/cvmfs-release${cvmfs_key}" "${cvmfs_key}"
 
   # Add CVMFS sources
   local codename="$(lsb_release --codename | awk 'BEGIN {FS=":"} {gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2); print $2}')"
-  printf '%s' \
-    "Types: deb" \
-    "URIs: https://cvmrepo.web.cern.ch/cvmrepo/apt" \
-    "Suites: ${codename}-prod" \
-    "Components: main" \
-    "Signed-By: ${cvmfs_key}" > /etc/apt/sources.list.d/cernvm.list
+  sudo bash -c '
+    printf "%s\n" \
+      "Types: deb" \
+      "URIs: https://cvmrepo.web.cern.ch/cvmrepo/apt" \
+      "Suites: ${1}-prod" \
+      "Components: main" \
+      "Signed-By: ${2}" > /etc/apt/sources.list.d/cvmfs.sources
+  ' _ "${codename}" "${cvmfs_key}"
 }
 
 install_cvmfs() {
@@ -57,7 +75,7 @@ install_eessi() {
   # Install EESSI package
   if [ ! -f "${DEBIAN_EESSI_PACKAGE}" ]; then
     wget --output-document="${DEBIAN_EESSI_PACKAGE}" https://github.com/EESSI/filesystem-layer/releases/download/latest/cvmfs-config-eessi_latest_all.deb
-    trap 'cleanup_sources_package "${DEBIAN_EESSI_PACKAGE}"' EXIT
+    add_cleanup_fnc "cleanup_sources_package '${DEBIAN_EESSI_PACKAGE}'"
   fi
   sudo dpkg -i "${DEBIAN_EESSI_PACKAGE}"
   # create client configuration file for CernVM-FS (no squid proxy, 10GB local CernVM-FS client cache)
