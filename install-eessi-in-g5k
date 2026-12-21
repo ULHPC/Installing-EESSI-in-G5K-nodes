@@ -34,7 +34,7 @@ install_cvmfs_sources() {
     wget --output-document="${DEBIAN_PACKAGE}" https://ecsft.cern.ch/dist/cvmfs/cvmfs-release/cvmfs-release-latest_all.deb
     trap 'cleanup_sources_package "${DEBIAN_CVMFS_PACKAGE}"' EXIT
   fi
-  dpkg-deb --raw-extract "{DEBIAN_PACKAGE}" /tmp/cvmfs-release
+  dpkg-deb --raw-extract "{DEBIAN_CVMFS_PACKAGE}" /tmp/cvmfs-release
   trap 'cleanup_sources /tmp/cvmfs-release' EXIT
   sudo cp "/tmp/cvmfs-release${cvmfs_key}" "${cvmfs_key}"
 
