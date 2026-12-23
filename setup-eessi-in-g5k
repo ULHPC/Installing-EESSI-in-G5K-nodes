@@ -27,6 +27,16 @@ get_eessi_releases() {
   _eessi_releases=( $(_print_eessi_releases) )
 }
 
+setup_environment_activation_script() {
+  local eessi_releases="${1}"
+  local install_path="${2}"
+
+  local activation_script="${install_path}/bin/activate"
+
+  sed -i -e '/deactivate nondestructive/a\' -e '\nmodule load EESSI/2026.06 EESSI-extend\nexport EB_PYTHON="$(which python)"' "${activation_script}"
+  sed -i -E '/unset -f deactivate/{N;s/(unset -f deactivate\n[[:blank:]]*fi)/\1\n\n    module purge\n    unset EB_PYTHON/}' "${activation_script}"
+}
+
 setup_release_eessi_extend() {
   local eessi_release="${1}"
 
@@ -43,6 +53,8 @@ setup_release_eessi_extend() {
   deactivate
   unset EB_PYTHON
   module purge
+
+  setup_environment_activation_script "${eessi_release}" "${install_path}"
 }
 
 setup_eessi_extend() {
