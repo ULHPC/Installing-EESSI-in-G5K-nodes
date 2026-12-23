@@ -33,8 +33,13 @@ setup_environment_activation_script() {
 
   local activation_script="${install_path}/bin/activate"
 
-  sed -i -e '/deactivate nondestructive/a\' -e '\nmodule load EESSI/2026.06 EESSI-extend\nexport EB_PYTHON="$(which python)"' "${activation_script}"
-  sed -i -E '/unset -f deactivate/{N;s/(unset -f deactivate\n[[:blank:]]*fi)/\1\n\n    module purge\n    unset EB_PYTHON/}' "${activation_script}"
+  sed -i \
+    -e '/deactivate nondestructive/a\' \
+    -e '\nmodule use /cvmfs/software.eessi.io/init/modules\nmodule load EESSI/2026.06 EESSI-extend\nexport EB_PYTHON="$(which python)"' \
+    "${activation_script}"
+  sed -i \
+    -E '/unset -f deactivate/{N;s/(unset -f deactivate\n[[:blank:]]*fi)/\1\n\n    module purge\n    unset EB_PYTHON\n    module unuse \/cvmfs\/software.eessi.io\/init\/modules/}' \
+    "${activation_script}"
 }
 
 setup_release_eessi_extend() {
