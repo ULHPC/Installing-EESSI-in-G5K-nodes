@@ -45,7 +45,8 @@ setup_release_eessi_extend() {
 
   export EB_PYTHON="$(which python)"
 
-  local install_path="${ENVIRONMENT_PATH}/eessi-${EESSI_VERSION}"
+  local install_path="${ENVIRONMENT_PATH}/eessi-${eessi_release}"
+
   python -m venv --system-site-packages "${install_path}"
   source "${install_path}/bin/activate"
   pip install GitPython keyring python-graph-dot pyyaml pip-system-certs keyrings.alt ruamel.yaml
