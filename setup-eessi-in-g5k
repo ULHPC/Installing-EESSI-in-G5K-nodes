@@ -39,7 +39,7 @@ setup_environment_activation_script() {
     "${activation_script}"
   sed -i \
     -e '/export PATH/a\' \
-    -e '\nexport EB_PYTHON="$(which python)"'
+    -e '\nexport EB_PYTHON="$(which python)"' \
     "${activation_script}"
   sed -i \
     -E '/unset -f deactivate/{N;s/(unset -f deactivate\n[[:blank:]]*fi)/\1\n\n    module purge\n    unset EB_PYTHON\n    module unuse \/cvmfs\/software.eessi.io\/init\/modules/}' \
