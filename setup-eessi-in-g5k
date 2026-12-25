@@ -28,14 +28,14 @@ get_eessi_releases() {
 }
 
 setup_environment_activation_script() {
-  local eessi_releases="${1}"
+  local eessi_release="${1}"
   local install_path="${2}"
 
   local activation_script="${install_path}/bin/activate"
 
   sed -i \
     -e '/deactivate nondestructive/a\' \
-    -e '\nmodule use /cvmfs/software.eessi.io/init/modules\nmodule load EESSI/2026.06 EESSI-extend' \
+    -e "\\nmodule use /cvmfs/software.eessi.io/init/modules\\nmodule load EESSI/${eessi_release} EESSI-extend" \
     "${activation_script}"
   sed -i \
     -e '/export PATH/a\' \
